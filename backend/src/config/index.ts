@@ -1,0 +1,1 @@
+export { database, adapter } from "./prisma.adapter"

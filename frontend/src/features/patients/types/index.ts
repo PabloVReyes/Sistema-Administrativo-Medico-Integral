@@ -1,0 +1,1 @@
+export type { Patient, CreatePatientDTO, UpdatePatientDTO } from "./patients"

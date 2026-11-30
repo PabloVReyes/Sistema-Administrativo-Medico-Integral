@@ -1,43 +1,85 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: "http://localhost:3000/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
+interface PersistedAuth {
+    state?: {
+        user?: {
+            roles?: string[];
+            permissions?: string[];
+        } | null;
+        token?: string | null;
+    };
+}
+
+const getAuthData = () => {
+    try {
+        const persisted = localStorage.getItem("sami-auth");
+        if (!persisted) return null;
+        const parsed: PersistedAuth = JSON.parse(persisted);
+        return parsed.state ?? null;
+    } catch {
+        return null;
+    }
+};
+
+export const api = axios.create({
+    baseURL: "http://localhost:3000/api",
+    headers: {
+        "Content-Type": "application/json",
+    },
 });
 
-// Interceptor para agregar token a las requests
 api.interceptors.request.use(
-  (config: any) => {
-    const token = localStorage.getItem("sami_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
+    (config) => {
+        const auth = getAuthData();
+
+        if (auth?.token) {
+            config.headers.Authorization = `Bearer ${auth.token}`;
+        }
+
+        if (auth?.user?.roles) {
+            config.headers["X-User-Roles"] =
+                auth.user.roles.join(",");
+        }
+
+        if (auth?.user?.permissions) {
+            config.headers["X-User-Permissions"] =
+                auth.user.permissions.join(",");
+        }
+
+        return config;
+    },
+    (error) => Promise.reject(error)
 );
 
-// Auth APIs
-export const loginApi = (username: string, password: string) =>
-  api.post("/login", { username, password });
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response) {
+            console.error("API Error:", {
+                status: error.response.status,
+                url: error.config?.url,
+                data: error.response.data,
+            });
+        } else {
+            console.error("Network Error:", error.message);
+        }
+
+        return Promise.reject(error);
+    }
+);
 
 export const getMeApi = () => api.get("/auth/me");
 
 export const logoutApi = () => api.post("/logout");
 
 // Patients APIs
-export const getPatientsApi = () => api.get("/patients");
-export const createPatientApi = (patient: any) => api.post("/patients", patient);
-export const updatePatientApi = (id: string, patient: any) =>
-  api.put(`/patients/${id}`, patient);
+
 
 // Appointments APIs
 export const getAppointmentsApi = () => api.get("/appointments");
 export const createAppointmentApi = (appt: any) => api.post("/appointments", appt);
 export const updateAppointmentApi = (id: string, appt: any) =>
-  api.put(`/appointments/${id}`, appt);
+    api.put(`/appointments/${id}`, appt);
 
 // Users APIs
 export const getUsersApi = () => api.get("/users");

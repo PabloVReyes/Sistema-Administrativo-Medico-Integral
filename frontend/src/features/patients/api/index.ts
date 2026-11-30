@@ -1,0 +1,1 @@
+export { getPatientsApi, createPatientApi, updatePatientApi } from "./patients"

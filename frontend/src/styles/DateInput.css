@@ -1,0 +1,190 @@
+/* ==========================================
+   SAMI - DateInput / Calendar
+   ========================================== */
+
+.sami-date-input {
+    width: 100%;
+}
+
+/* Input */
+.sami-date-input-input {
+    border-radius: 8px !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sami-date-input-input:focus {
+    border-color: var(--secondary) !important;
+    box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.12) !important;
+}
+
+/* Popover del calendario */
+.sami-date-dropdown {
+    width: 320px !important;
+    min-width: 320px !important;
+    padding: 12px !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+    background: var(--card) !important;
+    box-shadow:
+        0 10px 30px rgba(15, 23, 42, 0.10),
+        0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Calendario */
+.sami-date-calendar {
+    width: 100%;
+}
+
+/* Header de navegación */
+.sami-date-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0 10px !important;
+    gap: 8px;
+}
+
+/* Botones anterior / siguiente */
+.sami-date-nav {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+    color: var(--text-secondary) !important;
+    background: transparent !important;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sami-date-nav:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+/* Corrección de las flechas gigantes */
+.sami-date-nav-icon {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    max-width: 14px !important;
+    display: block !important;
+}
+
+/* Botón del mes / año */
+.sami-date-header-level {
+    flex: 1;
+    height: 32px !important;
+    border-radius: 8px !important;
+    color: var(--text) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-align: center;
+}
+
+.sami-date-header-level:hover {
+    background: var(--primary-light) !important;
+}
+
+/* Tabla de días */
+.sami-date-weekdays {
+    margin-bottom: 4px;
+}
+
+/* Nombre de los días de la semana */
+.sami-date-weekday {
+    color: var(--text-muted) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Celdas */
+.sami-date-day {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    color: var(--text) !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Hover sobre fechas */
+.sami-date-day:hover:not([data-disabled]):not([data-selected]) {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+/* Fecha de hoy */
+.sami-date-day[data-today] {
+    border: 1px solid var(--secondary) !important;
+    color: var(--secondary) !important;
+    font-weight: 600 !important;
+}
+
+/* Fecha seleccionada */
+.sami-date-day[data-selected] {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    border-color: var(--primary) !important;
+    font-weight: 600 !important;
+}
+
+.sami-date-day[data-selected]:hover {
+    background: var(--primary-hover) !important;
+    color: #ffffff !important;
+}
+
+/* Días de otros meses */
+.sami-date-day[data-outside] {
+    color: var(--text-muted) !important;
+    opacity: 0.45;
+}
+
+/* Fechas deshabilitadas */
+.sami-date-day[data-disabled] {
+    opacity: 0.3 !important;
+    cursor: not-allowed !important;
+}
+
+/* Picker de meses y años */
+.sami-date-picker-control {
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    color: var(--text-secondary) !important;
+}
+
+.sami-date-picker-control:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+/* Botones de selección de mes y año */
+.sami-date-picker-cell {
+    border-radius: 8px !important;
+}
+
+.sami-date-picker-cell:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+.sami-date-picker-cell[data-selected] {
+    background: var(--primary) !important;
+    color: #fff !important;
+}
+
+/* Dark mode */
+[data-mantine-color-scheme="dark"] .sami-date-dropdown {
+    border-color: var(--border) !important;
+    background: var(--card) !important;
+}
+
+[data-mantine-color-scheme="dark"] .sami-date-day {
+    color: var(--text) !important;
+}
+
+[data-mantine-color-scheme="dark"] .sami-date-day[data-selected] {
+    color: #ffffff !important;
+}

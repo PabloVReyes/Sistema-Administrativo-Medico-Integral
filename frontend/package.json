@@ -1,5 +1,5 @@
 {
-  "name": "figma-make-app",
+  "name": "sami-app",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -10,6 +10,9 @@
     "format": "oxfmt"
   },
   "dependencies": {
+    "@mantine/core": "^9.8.2",
+    "@mantine/form": "^9.8.2",
+    "@mantine/hooks": "^9.8.2",
     "axios": "^1.21.1",
     "lucide-react": "^1.80.0",
     "react": "^19.0.0",
@@ -25,6 +28,9 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.0",
     "oxfmt": "^0.2.0",
+    "postcss": "^8.5.34",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
     "vite": "^8.0.5"

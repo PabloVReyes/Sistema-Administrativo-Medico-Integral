@@ -1,15 +1,15 @@
 // Prisma schema for SAMI - Sistema Administrativo Médico Integral
-// Arquitectura modular, RBAC completo, historial clínico
-// Relations handled via application code and UserRole junction table
+// Arquitectura modular, RBAC, historial clínico y auditoría
+// Compatible con Prisma 7 + MariaDB/MySQL Adapter
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 // ============================================================
 // DATABASE CONFIGURATION
 // ============================================================
+
 datasource db {
   provider = "mysql"
 }
@@ -19,22 +19,28 @@ datasource db {
 // ============================================================
 
 model User {
-  id           String      @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String?     @unique
-  username     String      @unique
+  email        String?   @unique
+  username     String    @unique
   passwordHash String
-  role         Role[]
-  isActive     Boolean     @default(true)
+  roles        Role[]    @relation("UserRoles")
+  isActive     Boolean   @default(true)
   lastLogin    DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
   department   Department? @relation(fields: [departmentId], references: [id])
   departmentId String?
 
   @@index([username])
   @@index([isActive])
+  @@index([departmentId])
 }
+
+// ============================================================
+// RBAC - ROLES
+// ============================================================
 
 model Role {
   id          String   @id @default(uuid())
@@ -44,12 +50,16 @@ model Role {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  permissions Permission[]
-  user        User?        @relation(fields: [userId], references: [id])
-  userId      String?
+  users       User[]       @relation("UserRoles")
+  permissions Permission[] @relation("RolePermissions")
 
   @@index([name])
+  @@index([isActive])
 }
+
+// ============================================================
+// RBAC - PERMISSIONS
+// ============================================================
 
 model Permission {
   id          String   @id @default(uuid())
@@ -59,9 +69,17 @@ model Permission {
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  role        Role?    @relation(fields: [roleId], references: [id])
-  roleId      String?
+
+  roles Role[] @relation("RolePermissions")
+
+  @@index([action])
+  @@index([resource])
+  @@index([isActive])
 }
+
+// ============================================================
+// SYSTEM CONFIGURATION
+// ============================================================
 
 model SystemConfig {
   key         String   @id
@@ -71,7 +89,7 @@ model SystemConfig {
 }
 
 // ============================================================
-// CLÍNIC MODELS
+// CLINICAL MODELS - PATIENTS
 // ============================================================
 
 model Patient {
@@ -80,7 +98,7 @@ model Patient {
   apellidos          String?
   curp               String?   @unique
   rfc                String?
-  fechaNacimiento    DateTime? // Usar DateTime en lugar de Date
+  fechaNacimiento    DateTime?
   sexo               String?
   telefono           String?
   email              String?   @unique
@@ -102,6 +120,10 @@ model Patient {
   @@index([estado])
 }
 
+// ============================================================
+// CLINICAL MODELS - CLINICAL RECORDS
+// ============================================================
+
 model ClinicalRecord {
   id             String   @id @default(uuid())
   patientId      String
@@ -113,8 +135,17 @@ model ClinicalRecord {
   tratamiento    String?
   notas          String?
   createdAt      DateTime @default(now())
-  patient        Patient  @relation(fields: [patientId], references: [id])
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([fecha])
+  @@index([medico])
 }
+
+// ============================================================
+// CLINICAL MODELS - APPOINTMENTS
+// ============================================================
 
 model Appointment {
   id            String   @id @default(uuid())
@@ -123,12 +154,22 @@ model Appointment {
   area          String
   fecha         DateTime
   hora          String
-  estado        String // Pendiente, Confirmada, Atendida, Cancelada
+  estado        String
   motivo        String?
   observaciones String?
   createdAt     DateTime @default(now())
-  patient       Patient  @relation(fields: [patientId], references: [id])
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([fecha])
+  @@index([medico])
+  @@index([estado])
 }
+
+// ============================================================
+// DEPARTMENTS
+// ============================================================
 
 model Department {
   id               String   @id @default(uuid())
@@ -142,20 +183,31 @@ model Department {
   updatedAt        DateTime @updatedAt
 
   users User[]
+
+  @@index([estado])
 }
+
+// ============================================================
+// PATIENT HISTORY
+// ============================================================
 
 model PatientHistory {
   id          String   @id @default(uuid())
   patientId   String
-  tipo        String // "consulta", "ingreso", "alta", "transferencia", "nota_clinica"
+  tipo        String
   descripcion String
   usuario     String
   fecha       DateTime @default(now())
   createdAt   DateTime @default(now())
+
+  @@index([patientId])
+  @@index([tipo])
+  @@index([fecha])
+  @@index([usuario])
 }
 
 // ============================================================
-// AUDITORÍA Y SEGURIDAD
+// AUDIT AND SECURITY
 // ============================================================
 
 model AuditLog {
@@ -174,15 +226,5 @@ model AuditLog {
   @@index([modulo])
   @@index([resultado])
   @@index([usuarioId])
-}
-
-// ============================================================
-// JUNCTION TABLE FOR RBAC
-// ============================================================
-
-model UserRole {
-  userId String
-  roleId String
-
-  @@id([userId, roleId])
+  @@index([usuario])
 }

@@ -1,0 +1,1 @@
+export { Patients, PatientForm } from "./page"
