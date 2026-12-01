@@ -1,24 +1,26 @@
 import { useState, useEffect } from "react";
 import Sidebar, { type Page } from "./components/Sidebar";
 import Header from "./components/Header";
-import { Login, Patients, PatientForm } from "./features";
+import { Login, Patients, PatientForm, Backups } from "./features";
 import Dashboard from "./pages/Dashboard";
 import ClinicalRecord from "./pages/ClinicalRecord";
 import Appointments from "./pages/Appointments";
 import Staff from "./pages/Staff";
-import Users from "./pages/Users";
+import { Users } from "./features/users";
 import Roles from "./pages/Roles";
 import Pharmacy from "./pages/Pharmacy";
-import Reports from "./pages/Reports";
-import Audit from "./pages/Audit";
-import Backups from "./pages/Backups";
+import { Reports } from "./features/reports";
+import Audit from "./features/audit-log/page/Audit";
 import Settings from "./pages/Settings";
+import { ClinicalRecords } from "./features/clinical-records";
+import { Search } from "./features/search";
 import { useAuth } from "./features/auth/store/auth";
 
 const pageTitles: Record<string, string> = {
     dashboard: "Panel principal",
     pacientes: "Pacientes",
     expedientes: "Expedientes clínicos",
+    busqueda: "Búsqueda rápida",
     citas: "Citas médicas",
     personal: "Personal",
     usuarios: "Usuarios",
@@ -35,6 +37,7 @@ const pageTitles: Record<string, string> = {
 const breadcrumbs: Record<string, string[]> = {
     pacientes: ["Pacientes"],
     expedientes: ["Expedientes clínicos"],
+    busqueda: ["Búsqueda rápida"],
     citas: ["Citas médicas"],
     personal: ["Personal"],
     usuarios: ["Usuarios"],
@@ -95,6 +98,7 @@ export default function App() {
         dashboard: "Panel principal",
         pacientes: "Pacientes",
         expedientes: "Expedientes clínicos",
+        busqueda: "Búsqueda rápida",
         citas: "Citas médicas",
         personal: "Personal",
         usuarios: "Usuarios",
@@ -130,10 +134,51 @@ export default function App() {
 
     const onNewUser = () => {
         console.log("Hola")
-    }
+    };
+
+    // Control de acceso a cada página según los permisos del usuario autenticado
+    const pagePermissions: Record<string, string[]> = {
+        pacientes: ["patients.read"],
+        expedientes: ["records.read"],
+        "pacientes/expediente": ["records.read"],
+        busqueda: ["search.read"],
+        citas: ["appointments.read"],
+        usuarios: ["users.read"],
+        roles: ["roles.read"],
+        farmacia: ["patients.read"],
+        reportes: ["reports.read"],
+        auditoria: ["audit.read"],
+        respaldos: ["backups.read"],
+        configuracion: ["configurations.read"],
+    };
+
+    const hasPagePermission = (page: string) => {
+        const required = pagePermissions[page];
+        if (!required || required.length === 0) return true;
+        if (!user) return false;
+        return required.every((permission) => user.permissions?.includes(permission));
+    };
+
+    const AccessDenied = () => (
+        <div className="card" style={{ textAlign: "center", padding: "80px 0" }}>
+            <div style={{ fontSize: 44, marginBottom: 12 }}>🔒</div>
+            <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 17, fontWeight: 800, marginBottom: 8 }}>
+                Sin permisos para acceder a esta página
+            </div>
+            <div style={{ fontSize: 13.5, color: "var(--text-muted)", maxWidth: 320, margin: "0 auto" }}>
+                Su usuario no cuenta con el permiso requerido para esta sección. Solicite acceso al administrador del sistema.
+            </div>
+        </div>
+    );
 
     const renderPage = () => {
-        switch (effectivePage) {
+        const page = effectivePage;
+
+        if (!hasPagePermission(page)) {
+            return <AccessDenied />;
+        }
+
+        switch (page) {
             case "dashboard":
                 return <Dashboard />;
             case "pacientes":
@@ -151,21 +196,23 @@ export default function App() {
                     />
                 );
             case "pacientes/expediente":
-                return <ClinicalRecord />;
+                return <ClinicalRecords />;
             case "expedientes":
-                return <ClinicalRecord />;
+                return <ClinicalRecords />;
             case "citas":
-                return <Appointments onNewPatient={onNewPatient} onViewRecord={onViewRecord} />;
+                return <Appointments />;
             case "personal":
                 return <Staff />;
             case "usuarios":
-                return <Users onNewPatient={onNewPatient} onNewUser={onNewUser} onViewRecord={onViewRecord} />;
+                return <Users />;
             case "roles":
                 return <Roles onNewPatient={onNewPatient} onViewRecord={onViewRecord} />;
             case "farmacia":
                 return <Pharmacy />;
             case "reportes":
                 return <Reports />;
+            case "busqueda":
+                return <Search />;
             case "auditoria":
                 return <Audit />;
             case "respaldos":
@@ -186,6 +233,7 @@ export default function App() {
                     pageTitle={pageTitles[effectivePage] || ""}
                     breadcrumb={breadcrumbs[effectivePage]}
                     onLogout={logout}
+                    onNavigate={navigate}
                 />
                 <div className="page-content">
                     {renderPage()}

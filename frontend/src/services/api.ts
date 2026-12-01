@@ -95,3 +95,13 @@ export const getClinicalRecordsApi = () => api.get("/clinicalrecords");
 
 // Departments
 export const getDepartmentsApi = () => api.get("/departments");
+
+// Audit log (registro de actividades)
+export const getAuditLogsApi = (params?: any) => api.get("/audit-logs", { params });
+export const getAuditLogSummaryApi = () => api.get("/audit-logs/summary");
+
+// Backups (respaldos)
+export const getBackupsApi = (params?: any) => api.get("/backups", { params });
+export const getBackupConfigApi = () => api.get("/backups/config");
+export const saveBackupConfigApi = (config: any) => api.put("/backups/config", config);
+export const createBackupApi = (data: any) => api.post("/backups", data);

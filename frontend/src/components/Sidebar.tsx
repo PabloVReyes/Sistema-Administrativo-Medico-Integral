@@ -1,10 +1,10 @@
 import {
-  IcHome, IcPatients, IcClipboard, IcCalendar, IcStaff, IcUsers,
+  IcHome, IcPatients, IcClipboard, IcCalendar, IcSearch, IcStaff, IcUsers,
   IcShield, IcPill, IcChart, IcAudit, IcDatabase, IcSettings, IcHospital,
 } from "./Icons";
 
 type Page =
-  | "dashboard" | "pacientes" | "expedientes" | "citas" | "personal"
+  | "dashboard" | "pacientes" | "expedientes" | "busqueda" | "citas" | "personal"
   | "usuarios" | "roles" | "farmacia" | "reportes" | "auditoria"
   | "respaldos" | "configuracion";
 
@@ -17,6 +17,7 @@ const navItems: { page: Page; label: string; icon: React.ReactNode; section?: st
   { page: "dashboard", label: "Inicio", icon: <IcHome /> },
   { page: "pacientes", label: "Pacientes", icon: <IcPatients />, section: "Clínico" },
   { page: "expedientes", label: "Expedientes clínicos", icon: <IcClipboard /> },
+  { page: "busqueda", label: "Búsqueda rápida", icon: <IcSearch /> },
   { page: "citas", label: "Citas médicas", icon: <IcCalendar /> },
   { page: "personal", label: "Personal", icon: <IcStaff />, section: "Administración" },
   { page: "usuarios", label: "Usuarios", icon: <IcUsers /> },

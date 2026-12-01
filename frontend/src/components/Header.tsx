@@ -1,20 +1,28 @@
 import { useState } from "react";
-import { IcBell, IcChevronDown, IcLogout, IcSettings, IcUsers } from "./Icons";
-import { useAuth } from "../features/auth/store/auth";
+import { IcBell, IcChevronDown, IcLogout, IcSearch, IcSettings, IcUsers } from "./Icons";
+import { useAuth, type User } from "../features/auth/store/auth";
+import { type Page } from "./Sidebar";
 
 interface HeaderProps {
     pageTitle: string;
     breadcrumb?: string[];
-    user?: { name: string; role: string };
+    user?: User;
     onLogout: () => void;
+    onNavigate?: (page: Page) => void;
 }
 
-export default function Header({ pageTitle, breadcrumb, onLogout }: HeaderProps) {
+export default function Header({ pageTitle, breadcrumb, onLogout, onNavigate }: HeaderProps) {
     const user = useAuth((state) => state.user)
     const { logout: authLogout } = useAuth();
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
+
+    const handleQuickSearch = () => {
+        onNavigate?.("busqueda");
+        setMenuOpen(false);
+        setNotifOpen(false);
+    };
 
     const notifications = [
         { msg: "Stock bajo: Amoxicilina 500mg", time: "hace 10 min", type: "warning" },
@@ -97,6 +105,19 @@ export default function Header({ pageTitle, breadcrumb, onLogout }: HeaderProps)
                         </div>
                     )}
                 </div>
+
+                {/* Búsqueda rápida */}
+                {onNavigate ? (
+                    <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 6 }}>
+                        <button
+                            className="btn-icon"
+                            style={{ width: 36, height: 36, border: "none" }}
+                            onClick={handleQuickSearch}
+                        >
+                            <IcSearch size={16} />
+                        </button>
+                    </div>
+                ) : null}
 
                 {/* Divider */}
                 <div style={{ width: 1, height: 28, background: "var(--border)" }} />

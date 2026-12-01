@@ -32,6 +32,7 @@ model User {
 
   department   Department? @relation(fields: [departmentId], references: [id])
   departmentId String?
+  backups      Backup[]    @relation("UserBackups")
 
   @@index([username])
   @@index([isActive])
@@ -227,4 +228,127 @@ model AuditLog {
   @@index([resultado])
   @@index([usuarioId])
   @@index([usuario])
+}
+
+// ============================================================
+// BACKUPS - MANAGEMENT
+// ============================================================
+
+model Backup {
+  id     String       @id @default(uuid())
+  name   String       @unique
+  type   BackupType
+  status BackupStatus @default(PENDING)
+
+  fileName    String
+  filePath    String
+  fileSize    BigInt?
+  checksum    String?
+  compression String? @default("gzip")
+  encrypted   Boolean @default(true)
+
+  startedAt    DateTime?
+  completedAt  DateTime?
+  duration     Int?
+  verifiedAt   DateTime?
+  errorMessage String?   @db.Text
+
+  source String @default("MANUAL")
+
+  createdById String?
+  createdBy   User?   @relation("UserBackups", fields: [createdById], references: [id], onDelete: SetNull)
+
+  restoreLogs BackupRestoreLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([status])
+  @@index([createdAt])
+  @@index([createdById])
+}
+
+// ============================================================
+// BACKUPS - SCHEDULE
+// ============================================================
+
+model BackupSchedule {
+  id       String  @id @default(uuid())
+  name     String
+  isActive Boolean @default(true)
+
+  type       BackupType
+  frequency  BackupFrequency
+  time       String          @default("02:00")
+  dayOfWeek  Int?
+  dayOfMonth Int?
+
+  retentionDays Int       @default(30)
+  nextRunAt     DateTime?
+  lastRunAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([nextRunAt])
+}
+
+// ============================================================
+// BACKUPS - RESTORE HISTORY
+// ============================================================
+
+model BackupRestoreLog {
+  id       String @id @default(uuid())
+  backupId String
+  backup   Backup @relation(fields: [backupId], references: [id], onDelete: Cascade)
+
+  status        RestoreStatus @default(PENDING)
+  initiatedById String?
+  initiatedBy   String?
+  target        String?
+  startedAt     DateTime      @default(now())
+  completedAt   DateTime?
+  duration      Int?
+  errorMessage  String?       @db.Text
+
+  @@index([backupId])
+  @@index([status])
+  @@index([startedAt])
+  @@index([initiatedById])
+}
+
+// ============================================================
+// BACKUPS - ENUMS
+// ============================================================
+
+enum BackupType {
+  FULL
+  DATABASE
+  FILES
+}
+
+enum BackupStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  VERIFYING
+  VERIFIED
+  RESTORING
+}
+
+enum BackupFrequency {
+  EVERY_6_HOURS
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum RestoreStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
 }

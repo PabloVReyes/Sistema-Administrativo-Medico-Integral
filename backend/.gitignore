@@ -25,3 +25,5 @@ logs/
 /.windsurf
 /src/generated/prisma
 /prisma/migrations/
+
+backups/*

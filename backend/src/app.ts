@@ -9,6 +9,14 @@ import { AuthRequest } from "./types";
 // Rutas
 import authRoute from "./modules/auth/route"
 import patientRoute from "./modules/patients/route"
+import appointmentRoute from "./modules/appointments/route"
+import clinicalRecordRoute from "./modules/clinical-records/route"
+import userRoute from "./modules/users/route"
+import reportRoute from "./modules/reports/route"
+import searchRoute from "./modules/search/route"
+import auditLogRoute from "./modules/audit-log/route"
+import backupRoute from "./modules/backups/routes"
+import rolesRoute from "./modules/roles/route"
 
 
 dotenv.config();
@@ -86,36 +94,31 @@ app.get("/api/dashboard", authenticateToken, (req: AuthRequest, res: Response) =
 
 // Pacientes - require Admin or specific role
 app.use("/api", patientRoute);
-// authenticateToken, authorizePermission(["patients.read"]),
-// // Citas - require appropriate role
-// app.get("/api/appointments", authenticateToken, authorize(["Administrador", "Médico", "Recepción"]), (_req: AuthRequest, res: Response) => {
-//     res.json({
-//         success: true,
-//         data: {
-//             message: "Lista de citas",
-//         },
-//     });
-// });
 
-// // Usuarios - solo Admin
-// app.get("/api/users", authenticateToken, authorize(["Administrador"]), (_req: AuthRequest, res: Response) => {
-//     res.json({
-//         success: true,
-//         data: {
-//             message: "Lista de usuarios",
-//         },
-//     });
-// });
+// Citas médicas
+app.use("/api", appointmentRoute);
 
-// // Roles - require appropriate role
-// app.get("/api/roles", authenticateToken, authorize(["Administrador", "Dirección"]), (_req: AuthRequest, res: Response) => {
-//     res.json({
-//         success: true,
-//         data: {
-//             message: "Roles y permisos",
-//         },
-//     });
-// });
+// Expedientes clínicos
+app.use("/api", clinicalRecordRoute);
+
+// Administración de usuarios
+app.use("/api", userRoute);
+
+// Reportes
+app.use("/api", reportRoute);
+
+// Búsquedas rápidas
+app.use("/api", searchRoute);
+
+// Registro de actividades (auditoría)
+app.use("/api", auditLogRoute);
+
+// Respaldos
+app.use("/api", backupRoute);
+
+// Roles
+app.use("/api", rolesRoute);
+
 
 
 // Server

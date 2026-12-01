@@ -2,6 +2,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 import readline from "node:readline";
+import { randomBytes } from "node:crypto";
 import { adapter } from "../src/config";
 import dotenv from "dotenv";
 
@@ -11,7 +12,6 @@ const prisma = new PrismaClient({ adapter });
 
 // ============================================================
 // TERMINAL
-// Se mantiene una sola instancia durante todo el seed
 // ============================================================
 
 const terminal = readline.createInterface({
@@ -28,12 +28,24 @@ function askQuestion(question: string): Promise<string> {
 }
 
 // ============================================================
+// PASSWORD GENERATOR
+// ============================================================
+
+function generatePassword(length = 24): string {
+    return randomBytes(length)
+        .toString("base64url")
+        .slice(0, length);
+}
+
+// ============================================================
 // ADMIN PASSWORD
 // ============================================================
 
 async function requestAdminPassword(): Promise<string> {
     while (true) {
-        const password = await askQuestion("Administrator password: ");
+        const password = await askQuestion(
+            "Administrator password: ",
+        );
 
         if (password.length < 12) {
             console.log(
@@ -201,6 +213,42 @@ const permissions = [
         resource: "configurations",
         description: "Consultar configuraciones del sistema",
     },
+
+    // Quick search
+    {
+        name: "search.read",
+        action: "read",
+        resource: "search",
+        description: "Realizar búsquedas rápidas en el sistema",
+    },
+
+    // Backups
+    {
+        name: "backups.read",
+        action: "read",
+        resource: "backups",
+        description: "Consultar historial y configuración de respaldos",
+    },
+    {
+        name: "backups.create",
+        action: "create",
+        resource: "backups",
+        description: "Crear respaldos de la base de datos",
+    },
+    {
+        name: "backups.restore",
+        action: "restore",
+        resource: "backups",
+        description: "Restaurar respaldos de la base de datos",
+    },
+
+    // Roles
+    {
+        name: "roles.read",
+        action: "read",
+        resource: "roles",
+        description: "Leer todos los roles disponibles",
+    },
 ] as const;
 
 // ============================================================
@@ -225,7 +273,9 @@ const roles = [
             "records.create",
             "appointments.read",
             "appointments.create",
+            "appointments.update",
             "users.read",
+            "search.read",
         ],
     },
     {
@@ -236,14 +286,16 @@ const roles = [
             "patients.create",
             "appointments.read",
             "appointments.create",
+            "search.read",
         ],
     },
     {
         name: "Recepción",
         description: "Registro de pacientes y programación de citas",
         permissions: [
-            "patients.create",
+            "patients.reaa",
             "appointments.create",
+            "search.read",
         ],
     },
     {
@@ -253,6 +305,8 @@ const roles = [
             "reports.read",
             "reports.export",
             "configurations.read",
+            "audit.read",
+            "backups.read",
         ],
     },
     {
@@ -273,221 +327,124 @@ const roles = [
 ] as const;
 
 // ============================================================
-// MAIN
+// TEST USERS
 // ============================================================
 
-async function main() {
-    console.log("\n========================================");
-    console.log("          SAMI DATABASE SEED");
-    console.log("========================================\n");
+const testUsers = [
+    {
+        name: "Usuario Médico",
+        username: "medico",
+        role: "Médico",
+    },
+    {
+        name: "Usuario Enfermería",
+        username: "enfermeria",
+        role: "Enfermería",
+    },
+    {
+        name: "Usuario Recepción",
+        username: "recepcion",
+        role: "Recepción",
+    },
+    {
+        name: "Usuario Dirección",
+        username: "direccion",
+        role: "Dirección",
+    },
+    {
+        name: "Usuario Farmacia",
+        username: "farmacia",
+        role: "Farmacia",
+    },
+    {
+        name: "Usuario Auditor",
+        username: "auditor",
+        role: "Auditor",
+    },
+] as const;
 
-    // ----------------------------------------------------------
-    // 1. Synchronize permissions
-    // ----------------------------------------------------------
+// ============================================================
+// SEED TEST USERS
+// ============================================================
 
-    console.log("🔐 Synchronizing permissions...");
+async function seedTestUsers() {
+    console.log("\n👥 Creating test users...\n");
 
-    for (const permission of permissions) {
-        await prisma.permission.upsert({
+    for (const testUser of testUsers) {
+        const role = await prisma.role.findUnique({
             where: {
-                name: permission.name,
-            },
-            update: {
-                action: permission.action,
-                resource: permission.resource,
-                description: permission.description,
-                isActive: true,
-            },
-            create: {
-                name: permission.name,
-                action: permission.action,
-                resource: permission.resource,
-                description: permission.description,
-                isActive: true,
+                name: testUser.role,
             },
         });
-    }
 
-    console.log(`✓ ${permissions.length} permissions synchronized\n`);
-
-    // ----------------------------------------------------------
-    // 2. Validate permissions
-    // ----------------------------------------------------------
-
-    console.log("🔎 Validating permissions...");
-
-    const dbPermissions = await prisma.permission.findMany({
-        where: {
-            name: {
-                in: permissions.map((permission) => permission.name),
-            },
-        },
-    });
-
-    const permissionMap = new Map(
-        dbPermissions.map((permission) => [
-            permission.name,
-            permission.id,
-        ]),
-    );
-
-    for (const permission of permissions) {
-        if (!permissionMap.has(permission.name)) {
+        if (!role) {
             throw new Error(
-                `Missing permission: ${permission.name}`,
+                `Role "${testUser.role}" not found for user "${testUser.username}"`,
             );
         }
-    }
 
-    console.log("✓ All permissions validated\n");
-
-    // ----------------------------------------------------------
-    // 3. Synchronize roles
-    // ----------------------------------------------------------
-
-    console.log("👥 Synchronizing roles...");
-
-    for (const role of roles) {
-        const permissionIds = role.permissions.map((permissionName) => {
-            const permissionId = permissionMap.get(permissionName);
-
-            if (!permissionId) {
-                throw new Error(
-                    `Permission "${permissionName}" not found for role "${role.name}"`,
-                );
-            }
-
-            return { id: permissionId };
+        const existingUser = await prisma.user.findUnique({
+            where: {
+                username: testUser.username,
+            },
         });
 
-        await prisma.role.upsert({
-            where: {
-                name: role.name,
-            },
-            update: {
-                description: role.description,
+        // --------------------------------------------------------
+        // Update existing user without changing its password
+        // --------------------------------------------------------
+
+        if (existingUser) {
+            await prisma.user.update({
+                where: {
+                    id: existingUser.id,
+                },
+                data: {
+                    name: testUser.name,
+                    isActive: true,
+                    roles: {
+                        set: [{ id: role.id }],
+                    },
+                },
+            });
+
+            console.log(
+                `ℹ Existing user: ${testUser.username} (${testUser.role})`,
+            );
+            console.log("  Existing password preserved.\n");
+
+            continue;
+        }
+
+        // --------------------------------------------------------
+        // Create new user
+        // --------------------------------------------------------
+
+        const password = generatePassword(24);
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        await prisma.user.create({
+            data: {
+                name: testUser.name,
+                username: testUser.username,
+                passwordHash,
                 isActive: true,
-                permissions: {
-                    set: permissionIds,
+                roles: {
+                    connect: [{ id: role.id }],
                 },
             },
-            create: {
-                name: role.name,
-                description: role.description,
-                isActive: true,
-                permissions: {
-                    connect: permissionIds,
-                },
-            },
         });
 
-        console.log(`✓ Role: ${role.name}`);
+        console.log("----------------------------------------");
+        console.log(`✓ User created: ${testUser.username}`);
+        console.log(`  Name:     ${testUser.name}`);
+        console.log(`  Role:     ${testUser.role}`);
+        console.log(`  Password: ${password}`);
+        console.log("----------------------------------------\n");
     }
-
-    console.log(`✓ ${roles.length} roles synchronized\n`);
-
-    // ----------------------------------------------------------
-    // 4. Administrator configuration
-    // ----------------------------------------------------------
-
-    console.log("👤 Administrator configuration\n");
-
-    const usernameInput = await askQuestion(
-        "Administrator username [admin]: ",
-    );
-
-    const adminUsername = usernameInput || "admin";
-
-    if (adminUsername.length < 3) {
-        throw new Error(
-            "Administrator username must contain at least 3 characters.",
-        );
-    }
-
-    const adminPassword = await requestAdminPassword();
-
-    // ----------------------------------------------------------
-    // 5. Find administrator role
-    // ----------------------------------------------------------
-
-    const adminRole = await prisma.role.findUnique({
-        where: {
-            name: "Administrador",
-        },
-    });
-
-    if (!adminRole) {
-        throw new Error("Administrator role was not found.");
-    }
-
-    // ----------------------------------------------------------
-    // 6. Hash password
-    // ----------------------------------------------------------
-
-    console.log("\n🔒 Hashing administrator password...");
-
-    const passwordHash = await bcrypt.hash(adminPassword, 12);
-
-    // ----------------------------------------------------------
-    // 7. Create / update administrator
-    // ----------------------------------------------------------
-
-    await prisma.user.upsert({
-        where: {
-            username: adminUsername,
-        },
-        update: {
-            passwordHash,
-            isActive: true,
-            roles: {
-                set: [{ id: adminRole.id }],
-            },
-        },
-        create: {
-            name: "Administrador del Sistema",
-            username: adminUsername,
-            email: null,
-            passwordHash,
-            isActive: true,
-            roles: {
-                connect: [{ id: adminRole.id }],
-            },
-        },
-    });
-
-    console.log("✓ Administrator synchronized\n");
-
-    console.log("Iniciando seed de pacientes...");
-
-    for (const patient of patients) {
-        await prisma.patient.upsert({
-            where: {
-                curp: patient.curp,
-            },
-            update: patient,
-            create: patient,
-        });
-    }
-
-    console.log(`${patients.length} pacientes procesados.`);
-
-
-    // ----------------------------------------------------------
-    // 8. Summary
-    // ----------------------------------------------------------
-
-    console.log("========================================");
-    console.log("      SEED COMPLETED SUCCESSFULLY");
-    console.log("========================================");
-    console.log(`Permissions: ${permissions.length}`);
-    console.log(`Roles:       ${roles.length}`);
-    console.log(`Admin:       ${adminUsername}`);
-    console.log("========================================");
-    console.log("🎉 SAMI initialization completed!\n");
 }
 
 // ============================================================
-// PACIENTES
+// PATIENTS
 // ============================================================
 
 const patients = [
@@ -892,6 +849,233 @@ const patients = [
         estado: "Activo",
     },
 ];
+
+// ============================================================
+// MAIN
+// ============================================================
+
+async function main() {
+    console.log("\n========================================");
+    console.log("          SAMI DATABASE SEED");
+    console.log("========================================\n");
+
+    // ----------------------------------------------------------
+    // 1. Synchronize permissions
+    // ----------------------------------------------------------
+
+    console.log("🔐 Synchronizing permissions...");
+
+    for (const permission of permissions) {
+        await prisma.permission.upsert({
+            where: {
+                name: permission.name,
+            },
+            update: {
+                action: permission.action,
+                resource: permission.resource,
+                description: permission.description,
+                isActive: true,
+            },
+            create: {
+                name: permission.name,
+                action: permission.action,
+                resource: permission.resource,
+                description: permission.description,
+                isActive: true,
+            },
+        });
+    }
+
+    console.log(`✓ ${permissions.length} permissions synchronized\n`);
+
+    // ----------------------------------------------------------
+    // 2. Validate permissions
+    // ----------------------------------------------------------
+
+    console.log("🔎 Validating permissions...");
+
+    const dbPermissions = await prisma.permission.findMany({
+        where: {
+            name: {
+                in: permissions.map((permission) => permission.name),
+            },
+        },
+    });
+
+    const permissionMap = new Map(
+        dbPermissions.map((permission) => [
+            permission.name,
+            permission.id,
+        ]),
+    );
+
+    for (const permission of permissions) {
+        if (!permissionMap.has(permission.name)) {
+            throw new Error(
+                `Missing permission: ${permission.name}`,
+            );
+        }
+    }
+
+    console.log("✓ All permissions validated\n");
+
+    // ----------------------------------------------------------
+    // 3. Synchronize roles
+    // ----------------------------------------------------------
+
+    console.log("👥 Synchronizing roles...");
+
+    for (const role of roles) {
+        const permissionIds = role.permissions.map(
+            (permissionName) => {
+                const permissionId = permissionMap.get(permissionName);
+
+                if (!permissionId) {
+                    throw new Error(
+                        `Permission "${permissionName}" not found for role "${role.name}"`,
+                    );
+                }
+
+                return { id: permissionId };
+            },
+        );
+
+        await prisma.role.upsert({
+            where: {
+                name: role.name,
+            },
+            update: {
+                description: role.description,
+                isActive: true,
+                permissions: {
+                    set: permissionIds,
+                },
+            },
+            create: {
+                name: role.name,
+                description: role.description,
+                isActive: true,
+                permissions: {
+                    connect: permissionIds,
+                },
+            },
+        });
+
+        console.log(`✓ Role: ${role.name}`);
+    }
+
+    console.log(`✓ ${roles.length} roles synchronized\n`);
+
+    // ----------------------------------------------------------
+    // 4. Administrator configuration
+    // ----------------------------------------------------------
+
+    console.log("👤 Administrator configuration\n");
+
+    const usernameInput = await askQuestion(
+        "Administrator username [admin]: ",
+    );
+
+    const adminUsername = usernameInput || "admin";
+
+    if (adminUsername.length < 3) {
+        throw new Error(
+            "Administrator username must contain at least 3 characters.",
+        );
+    }
+
+    const adminPassword = await requestAdminPassword();
+
+    // ----------------------------------------------------------
+    // 5. Find administrator role
+    // ----------------------------------------------------------
+
+    const adminRole = await prisma.role.findUnique({
+        where: {
+            name: "Administrador",
+        },
+    });
+
+    if (!adminRole) {
+        throw new Error("Administrator role was not found.");
+    }
+
+    // ----------------------------------------------------------
+    // 6. Hash administrator password
+    // ----------------------------------------------------------
+
+    console.log("\n🔒 Hashing administrator password...");
+
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+
+    // ----------------------------------------------------------
+    // 7. Create / update administrator
+    // ----------------------------------------------------------
+
+    await prisma.user.upsert({
+        where: {
+            username: adminUsername,
+        },
+        update: {
+            passwordHash,
+            isActive: true,
+            roles: {
+                set: [{ id: adminRole.id }],
+            },
+        },
+        create: {
+            name: "Administrador del Sistema",
+            username: adminUsername,
+            email: null,
+            passwordHash,
+            isActive: true,
+            roles: {
+                connect: [{ id: adminRole.id }],
+            },
+        },
+    });
+
+    console.log("✓ Administrator synchronized\n");
+
+    // ----------------------------------------------------------
+    // 8. Create test users
+    // ----------------------------------------------------------
+
+    await seedTestUsers();
+
+    // ----------------------------------------------------------
+    // 9. Seed patients
+    // ----------------------------------------------------------
+
+    console.log("🧑‍⚕️ Seeding patients...");
+
+    for (const patient of patients) {
+        await prisma.patient.upsert({
+            where: {
+                curp: patient.curp,
+            },
+            update: patient,
+            create: patient,
+        });
+    }
+
+    console.log(`✓ ${patients.length} patients processed.\n`);
+
+    // ----------------------------------------------------------
+    // 10. Summary
+    // ----------------------------------------------------------
+
+    console.log("========================================");
+    console.log("      SEED COMPLETED SUCCESSFULLY");
+    console.log("========================================");
+    console.log(`Permissions: ${permissions.length}`);
+    console.log(`Roles:       ${roles.length}`);
+    console.log(`Admin:       ${adminUsername}`);
+    console.log(`Test users:  ${testUsers.length}`);
+    console.log(`Patients:    ${patients.length}`);
+    console.log("========================================");
+    console.log("🎉 SAMI initialization completed!\n");
+}
 
 // ============================================================
 // EXECUTION

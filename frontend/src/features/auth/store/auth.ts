@@ -42,6 +42,8 @@ export const useAuth = create<AuthState>()(
                     const response = await loginApi(username, password);
                     const { user, token } = response.data;
 
+                    console.log(user)
+
                     set({
                         user,
                         token,

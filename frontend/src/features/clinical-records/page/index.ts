@@ -1,0 +1,1 @@
+export { ClinicalRecords } from "./ClinicalRecords";
